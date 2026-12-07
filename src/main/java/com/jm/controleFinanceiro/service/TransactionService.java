@@ -180,6 +180,8 @@ public class TransactionService {
         Jwt jwt = (Jwt) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         Long userId = jwt.getClaim("id");
         Users user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        accountRepository.findByUserAndId(user, accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Account not found"));
 
         Page<TransactionResponse> transactionPage = transactionRepository.findAllByAccountIdAndUser(accountId, user, pageable)
                 .map(transactionMapper::toTransactionResponse);
