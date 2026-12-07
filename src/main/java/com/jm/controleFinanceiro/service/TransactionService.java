@@ -47,10 +47,12 @@ public class TransactionService {
         Long userId = jwt.getClaim("id");
         Users user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
         Account account = accountRepository.findByUserAndId(user, request.getAccountId()).orElseThrow(() -> new ResourceNotFoundException("Account not found"));
-
-        request.setAccountId(account.getId());
+        Category category = categoryRepository.findById(request.getCategoryId()).orElseThrow(() -> new ResourceNotFoundException("Category not found"));
         Transaction newTransaction = transactionMapper.toTransaction(request);
         newTransaction.setUser(user);
+        newTransaction.setAccount(account);
+        newTransaction.setCategory(category);
+
         if (newTransaction.getType() == TransactionType.EXPENSE || newTransaction.getType() == TransactionType.TRANSFER_OUT || newTransaction.getType() == TransactionType.INVESTMENT) {
             if (account.getBalance().compareTo(newTransaction.getAmount()) < 0) {
                 throw new InsufficientBalanceException("Insufficient balance in the account");
@@ -104,7 +106,7 @@ public class TransactionService {
         Transaction transaction = transactionMapper.toTransaction(request);
         Transaction newTransaction = transactionRepository.findByUserAndId(user, id)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found"));
-        Account oldAccount = transaction.getAccount();
+        Account oldAccount = newTransaction.getAccount();
         Account account = request.getAccountId().equals(oldAccount.getId())
                 ? oldAccount
                 : accountRepository.findByUserAndId(user, request.getAccountId())
