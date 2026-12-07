@@ -14,6 +14,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Optional;
 
 
@@ -26,7 +27,7 @@ public class AuthService {
     private final JwtEncoder jwtEncoder;
 
     public LoginResponse login(LoginRequest request) {
-        Optional<Users> optUser = userRepository.findByEmail(request.getEmail());
+        Optional<Users> optUser = userRepository.findByEmail(request.getEmail().trim().toLowerCase(Locale.ROOT));
 
         if (optUser.isEmpty() || !isPasswordValid(request.getPassword(),optUser.get().getPassword())) {
             throw new BadCredentialsException("Incorrect email or password");

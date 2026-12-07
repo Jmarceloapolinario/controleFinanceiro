@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -28,12 +29,14 @@ public class UserService {
     @CacheEvict(value = "users", allEntries = true)
     @Transactional
     public UserResponse create(UserRequest request) {
-        if(userRepository.existsByEmail(request.getEmail())) {
-            throw new ResourceAlreadyExistsException("Email already in use, email: " + request.getEmail());
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        if(userRepository.existsByEmail(email)) {
+            throw new ResourceAlreadyExistsException("Email already in use, email: " + email);
         }
         Scope scopes = scopesService.findByName("Usuario");
 
         Users newUser = userMapper.toUser(request);
+        newUser.setEmail(email);
         newUser.setPassword(passwordEncoder.encode(newUser.getPassword()));
         newUser.setScopes(List.of(scopes));
         Users user = userRepository.save(newUser);
