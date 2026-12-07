@@ -30,11 +30,13 @@ public class CategoryService {
     @Transactional
     public CategoryResponse createCategory(CategoryRequest categoryRequest) {
 
-        Category newCategory = categoryMapper.categoryRequestToCategory(categoryRequest);
-        Optional<Category> existingCategory = categoryRepository.findByName(newCategory.getName());
-        if (existingCategory.isPresent()) {
-            throw new ResourceAlreadyExistsException("Category already exists");
+        String name = categoryRequest.getName().trim();
+        if(categoryRepository.existsByName(name)) {
+            throw new ResourceAlreadyExistsException("Category with name '" + name + "' already exists");
         }
+        Category newCategory = categoryMapper.categoryRequestToCategory(categoryRequest);
+
+        newCategory.setName(name);
         categoryRepository.save(newCategory);
         return categoryMapper.categoryToCategoryResponse(newCategory);
     }
