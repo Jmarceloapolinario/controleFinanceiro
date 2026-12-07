@@ -62,7 +62,7 @@ public class TransactionController {
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ResponseStatus(HttpStatus.OK)
     public String delete(@PathVariable Long id) {
         transactionService.deleteTransaction(id);
         return "Transaction deleted successfully";

@@ -50,7 +50,7 @@ public class AccountController {
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ResponseStatus(HttpStatus.OK)
     public String delete(@PathVariable Long id) {
         accountService.deleteAccount(id);
         return  "Account deleted";
