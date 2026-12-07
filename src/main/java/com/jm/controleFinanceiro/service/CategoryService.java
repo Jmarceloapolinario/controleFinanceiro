@@ -31,7 +31,7 @@ public class CategoryService {
     public CategoryResponse createCategory(CategoryRequest categoryRequest) {
 
         String name = categoryRequest.getName().trim();
-        if(categoryRepository.existsByName(name)) {
+        if(categoryRepository.existsByNameIgnoreCase(name)) {
             throw new ResourceAlreadyExistsException("Category with name '" + name + "' already exists");
         }
         Category newCategory = categoryMapper.categoryRequestToCategory(categoryRequest);
