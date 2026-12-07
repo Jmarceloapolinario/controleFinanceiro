@@ -2,6 +2,7 @@ package com.jm.controleFinanceiro.service;
 
 import com.jm.controleFinanceiro.controller.request.LoginRequest;
 import com.jm.controleFinanceiro.controller.response.LoginResponse;
+import com.jm.controleFinanceiro.model.Scope;
 import com.jm.controleFinanceiro.model.Users;
 import com.jm.controleFinanceiro.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +43,7 @@ public class AuthService {
                 .issuedAt(Instant.now())
                 .claim("id", savedUser.getId())
                 .claim("email", savedUser.getEmail())
-                .claim("scope", savedUser.getScopes())
+                .claim("scope", savedUser.getScopes().stream().map(Scope::getName).toList())
                 .build();
 
         String token = jwtEncoder.encode(JwtEncoderParameters.from(jwt)).getTokenValue();
