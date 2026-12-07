@@ -39,6 +39,10 @@ public class TransactionService {
     private  final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
 
+    private void requireNonNegative(BigDecimal balance) {
+        if (balance.signum() < 0) throw new InsufficientBalanceException("Insufficient balance in the account");
+    }
+
     @CacheEvict(cacheNames = {"transactions","transactionById", "transactionsByAccount",
             "transactionsByDate", "transactionsByCategoryId", "accounts", "account"}, allEntries = true)
     @Transactional
@@ -117,16 +121,23 @@ public class TransactionService {
 
         oldAccount.setBalance(oldAccount.getBalance().subtract(signed(transaction.getType(), transaction.getAmount())));
 
-        BigDecimal newBalance = account.getBalance()
-                .subtract(signed(newTransaction.getType(), newTransaction.getAmount()))
-                .add(signed(request.getType(), request.getAmount()));
+        BigDecimal oldEffect = signed(newTransaction.getType(), newTransaction.getAmount());
+        BigDecimal newEffect = signed(transaction.getType(), transaction.getAmount());
 
-        if (newBalance.signum() < 0) {
-            throw new InsufficientBalanceException("Insufficient balance in the account");
+        if(oldAccount.getId().equals(account.getId())) {
+            BigDecimal balance = oldAccount.getBalance().subtract(oldEffect).add(newEffect);
+            requireNonNegative(balance);
+            oldAccount.setBalance(balance);
+        }else {
+            BigDecimal oldBalance = oldAccount.getBalance().subtract(oldEffect);
+            BigDecimal newBalance = account.getBalance().add(newEffect);
+            requireNonNegative(oldBalance);
+            requireNonNegative(newBalance);
+            oldAccount.setBalance(oldBalance);
+            account.setBalance(newBalance);
         }
 
 
-        account.setBalance(newBalance);
         accountRepository.save(account);
         newTransaction.setDescription(transaction.getDescription());
         newTransaction.setAmount(transaction.getAmount());
