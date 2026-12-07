@@ -146,7 +146,8 @@ public class AccountService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = {"accounts", "account"}, allEntries = true)
+    @CacheEvict(cacheNames = {"transactions","transactionById", "transactionsByAccount",
+            "transactionsByDate", "transactionsByCategoryId", "accounts", "account"}, allEntries = true)
     public void deleteAccount(Long id) {
         Jwt jwt = (Jwt) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         Long userId = jwt.getClaim("id");
