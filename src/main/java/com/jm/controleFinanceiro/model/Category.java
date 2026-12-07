@@ -3,6 +3,7 @@ package com.jm.controleFinanceiro.model;
 import com.jm.controleFinanceiro.enums.TransactionType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.validator.constraints.UniqueElements;
 
 @Entity
 @Table(name = "category")
