@@ -5,6 +5,7 @@ import com.jm.controleFinanceiro.controller.response.PageResponse;
 import com.jm.controleFinanceiro.controller.response.TransactionResponse;
 import com.jm.controleFinanceiro.enums.TransactionType;
 import com.jm.controleFinanceiro.exceptions.InsufficientBalanceException;
+import com.jm.controleFinanceiro.exceptions.InvalidDateRangeException;
 import com.jm.controleFinanceiro.exceptions.ResourceNotFoundException;
 import com.jm.controleFinanceiro.mapper.TransactionMapper;
 import com.jm.controleFinanceiro.model.Account;
@@ -119,8 +120,6 @@ public class TransactionService {
         Category category = categoryRepository.findById(transaction.getCategory().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
 
-        oldAccount.setBalance(oldAccount.getBalance().subtract(signed(transaction.getType(), transaction.getAmount())));
-
         BigDecimal oldEffect = signed(newTransaction.getType(), newTransaction.getAmount());
         BigDecimal newEffect = signed(transaction.getType(), transaction.getAmount());
 
@@ -184,15 +183,16 @@ public class TransactionService {
 
         Page<TransactionResponse> transactionPage = transactionRepository.findAllByAccountIdAndUser(accountId, user, pageable)
                 .map(transactionMapper::toTransactionResponse);
-        if (transactionPage.getTotalElements() == 0) {
-            throw new ResourceNotFoundException("No transactions found for the given account");
-        }
+
 
         return new PageResponse<>(transactionPage);
     }
     @Cacheable(value = "transactionsByDate",
             key = "T(org.springframework.security.core.context.SecurityContextHolder).getContext().getAuthentication().principal.getClaim('id') + ':'+ #from + ':' + #to + ':' +  #pageable.pageNumber + ':' + #pageable.pageSize + ':' + #pageable.sort")
     public PageResponse<TransactionResponse>   findAllByDate(LocalDate from, LocalDate to, Pageable pageable) {
+        if(from.isAfter(to)) {
+            throw new InvalidDateRangeException("From date must be before to date");
+        }
         Jwt jwt = (Jwt) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         Long userId = jwt.getClaim("id");
         Users user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -200,9 +200,7 @@ public class TransactionService {
         Page<TransactionResponse> transactionPage = transactionRepository.findAllByTransactionDateBetweenAndUser(from, to, user, pageable)
                 .map(transactionMapper::toTransactionResponse);
 
-        if (transactionPage.getTotalElements() == 0) {
-            throw new ResourceNotFoundException("No transactions found for the given date range");
-        }
+
 
         return new PageResponse<>(transactionPage);
     }
@@ -214,12 +212,10 @@ public class TransactionService {
         Long userId = jwt.getClaim("id");
         Users user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
+
         Page<TransactionResponse> transactionPage = transactionRepository.findAllByCategoryIdAndUser(categoryId, user , pageable)
                 .map(transactionMapper::toTransactionResponse);
 
-        if (transactionPage.getTotalElements() == 0) {
-            throw new ResourceNotFoundException("No transactions found for the given category");
-        }
 
         return new PageResponse<>(transactionPage);
     }
