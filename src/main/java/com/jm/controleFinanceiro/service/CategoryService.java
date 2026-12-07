@@ -3,6 +3,7 @@ package com.jm.controleFinanceiro.service;
 import com.jm.controleFinanceiro.controller.request.CategoryRequest;
 import com.jm.controleFinanceiro.controller.response.CategoryResponse;
 import com.jm.controleFinanceiro.controller.response.PageResponse;
+import com.jm.controleFinanceiro.exceptions.ResourceAlreadyExistsException;
 import com.jm.controleFinanceiro.exceptions.ResourceNotFoundException;
 import com.jm.controleFinanceiro.mapper.CategoryMapper;
 import com.jm.controleFinanceiro.model.Category;
@@ -15,6 +16,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -26,7 +29,12 @@ public class CategoryService {
     @CacheEvict(value = "category", allEntries = true)
     @Transactional
     public CategoryResponse createCategory(CategoryRequest categoryRequest) {
+
         Category newCategory = categoryMapper.categoryRequestToCategory(categoryRequest);
+        Optional<Category> existingCategory = categoryRepository.findByName(newCategory.getName());
+        if (existingCategory.isPresent()) {
+            throw new ResourceAlreadyExistsException("Category already exists");
+        }
         categoryRepository.save(newCategory);
         return categoryMapper.categoryToCategoryResponse(newCategory);
     }
