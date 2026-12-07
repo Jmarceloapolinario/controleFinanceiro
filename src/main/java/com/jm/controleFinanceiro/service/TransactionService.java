@@ -8,9 +8,11 @@ import com.jm.controleFinanceiro.exceptions.InsufficientBalanceException;
 import com.jm.controleFinanceiro.exceptions.ResourceNotFoundException;
 import com.jm.controleFinanceiro.mapper.TransactionMapper;
 import com.jm.controleFinanceiro.model.Account;
+import com.jm.controleFinanceiro.model.Category;
 import com.jm.controleFinanceiro.model.Transaction;
 import com.jm.controleFinanceiro.model.Users;
 import com.jm.controleFinanceiro.repository.AccountRepository;
+import com.jm.controleFinanceiro.repository.CategoryRepository;
 import com.jm.controleFinanceiro.repository.TransactionRepository;
 import com.jm.controleFinanceiro.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +36,7 @@ public class TransactionService {
     private final TransactionMapper transactionMapper;
     private final TransactionRepository transactionRepository;
     private  final AccountRepository accountRepository;
+    private  final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
 
     @CacheEvict(cacheNames = {"transactions","transactionById", "transactionsByAccount",
@@ -101,8 +104,16 @@ public class TransactionService {
         Transaction transaction = transactionMapper.toTransaction(request);
         Transaction newTransaction = transactionRepository.findByUserAndId(user, id)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction not found"));
-        Account account = accountRepository.findByUserAndId(user, newTransaction.getAccount().getId())
+        Account oldAccount = transaction.getAccount();
+        Account account = request.getAccountId().equals(oldAccount.getId())
+                ? oldAccount
+                : accountRepository.findByUserAndId(user, request.getAccountId())
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found"));
+
+        Category category = categoryRepository.findById(transaction.getCategory().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+
+        oldAccount.setBalance(oldAccount.getBalance().subtract(signed(transaction.getType(), transaction.getAmount())));
 
         BigDecimal newBalance = account.getBalance()
                 .subtract(signed(newTransaction.getType(), newTransaction.getAmount()))
@@ -111,13 +122,15 @@ public class TransactionService {
         if (newBalance.signum() < 0) {
             throw new InsufficientBalanceException("Insufficient balance in the account");
         }
+
+
         account.setBalance(newBalance);
         accountRepository.save(account);
         newTransaction.setDescription(transaction.getDescription());
         newTransaction.setAmount(transaction.getAmount());
-        newTransaction.setCategory(transaction.getCategory());
+        newTransaction.setCategory(category);
         newTransaction.setTransactionDate(transaction.getTransactionDate());
-        newTransaction.setAccount(transaction.getAccount());
+        newTransaction.setAccount(account);
         newTransaction.setType(transaction.getType());
         transactionRepository.save(newTransaction);
         return transactionMapper.toTransactionResponse(newTransaction);

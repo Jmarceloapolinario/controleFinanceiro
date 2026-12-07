@@ -49,7 +49,7 @@ public class AccountService {
 
 
         Long userId = jwt.getClaim("id");
-        Users user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+        Users user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         Account newAccount = accountMapper.toAccount(accountRequest);
         newAccount.setUser(user);
@@ -67,7 +67,7 @@ public class AccountService {
 
 
         Long userId = jwt.getClaim("id");
-        Users user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+        Users user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         Page<AccountResponse> accountResponses = accountRepository.findAllByUser(user, pageable)
                 .map(accountMapper::toAccountResponse);
@@ -83,7 +83,7 @@ public class AccountService {
 
 
         Long userId = jwt.getClaim("id");
-        Users user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+        Users user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         return accountMapper.toAccountResponse(accountRepository.findByUserAndId(user, id).orElseThrow(() -> new ResourceNotFoundException("Account not found")));
     }
@@ -96,19 +96,19 @@ public class AccountService {
 
 
         Long userId = jwt.getClaim("id");
-        Users user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+        Users user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
 
         Optional<Account> account = accountRepository.findByUserAndId(user, id);
         if (account.isEmpty()) {
-            throw new RuntimeException("Account not found");
+            throw new ResourceNotFoundException("Account not found");
         }
 
         Account newAccount = account.get();
 
 
 
-        Category category = categoryRepository.findByName("Deposito").orElseThrow(() -> new RuntimeException("Category not found"));
+        Category category = categoryRepository.findByName("Deposito").orElseThrow(() -> new ResourceNotFoundException("Category not found"));
 
 
 
@@ -135,7 +135,7 @@ public class AccountService {
     public AccountResponse updateAccount(Long id, AccountUpdateRequest accountRequest) {
         Jwt jwt = (Jwt) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         Long userId = jwt.getClaim("id");
-        Users user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+        Users user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         Account account = accountRepository.findByUserAndId(user, id)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found"));
@@ -147,16 +147,12 @@ public class AccountService {
     }
 
     @Transactional
-    @Caching(evict = {
-            @CacheEvict(value = "transaction", allEntries = true),
-            @CacheEvict(value = "transactions", allEntries = true),
-            @CacheEvict(value = "accounts", allEntries = true),
-            @CacheEvict(value = "account", allEntries = true)
-    })
+    @CacheEvict(cacheNames = {"transactions","transactionById", "transactionsByAccount",
+            "transactionsByDate", "transactionsByCategoryId", "accounts", "account"}, allEntries = true)
     public void deleteAccount(Long id) {
         Jwt jwt = (Jwt) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         Long userId = jwt.getClaim("id");
-        Account account = accountRepository.findByUserAndId(userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found")), id)
+        Account account = accountRepository.findByUserAndId(userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found")), id)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found"));
         accountRepository.delete(account);
 
