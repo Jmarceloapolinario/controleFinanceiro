@@ -1,6 +1,7 @@
 package com.jm.controleFinanceiro.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -24,8 +25,10 @@ public class Users {
     private String name;
 
     @Column(nullable = false)
+    @Size(max = 255)
     private String email;
 
+    @Size(min = 6, max = 255)
     @Column(nullable = false)
     private String password;
 
