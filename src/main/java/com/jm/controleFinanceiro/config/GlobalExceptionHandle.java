@@ -2,6 +2,7 @@ package com.jm.controleFinanceiro.config;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.jm.controleFinanceiro.exceptions.InsufficientBalanceException;
+import com.jm.controleFinanceiro.exceptions.InvalidDateRangeException;
 import com.jm.controleFinanceiro.exceptions.ResourceAlreadyExistsException;
 import com.jm.controleFinanceiro.exceptions.ResourceNotFoundException;
 import lombok.Builder;
@@ -84,6 +85,15 @@ public class GlobalExceptionHandle {
 
     @ExceptionHandler(InsufficientBalanceException.class)
     public ResponseEntity<ErrorResponse> handleInsufficientBalanceException(InsufficientBalanceException e) {
+        ErrorResponse error = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .message(e.getMessage())
+                .status(HttpStatus.BAD_REQUEST.value())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    }
+    @ExceptionHandler(InvalidDateRangeException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidDateRangeException(InvalidDateRangeException e) {
         ErrorResponse error = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
                 .message(e.getMessage())
