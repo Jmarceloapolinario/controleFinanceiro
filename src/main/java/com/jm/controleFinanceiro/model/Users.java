@@ -28,7 +28,7 @@ public class Users {
     @Size(max = 255)
     private String email;
 
-    @Size(min = 6, max = 255)
+
     @Column(nullable = false)
     private String password;
 
