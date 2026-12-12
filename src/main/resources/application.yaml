@@ -28,6 +28,7 @@ spring:
     enabled: ${FLYWAY_ENABLED:true}
 
 springdoc:
+  default-flat-param-object: true
   api-docs:
     enabled: ${SWAGGER_ENABLED:true}
   swagger-ui:
